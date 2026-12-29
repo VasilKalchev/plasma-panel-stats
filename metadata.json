@@ -1,13 +1,18 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
+        "Authors": [
+            {
+                "Name": "va5yx"
+            }
+        ],
         "Category": "System Information",
-        "Description": "CPU, GPU, RAM, disk and network on one compact line",
+        "Description": "CPU, GPU, RAM, disk and network on one compact panel line, with a details window",
         "Icon": "utilities-system-monitor",
-        "Id": "org.local.compactstats",
-        "License": "GPL-2.0-or-later",
+        "Id": "com.github.vasilkalchev.compactstats",
+        "License": "MIT",
         "Name": "Compact Stats",
-        "Version": "1.0"
+        "Version": "1.1.0"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

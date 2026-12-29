@@ -11,7 +11,14 @@ PlasmoidItem {
     id: root
 
     readonly property int interval: Plasmoid.configuration.updateInterval
-    readonly property string disk: "disk/" + Plasmoid.configuration.diskId
+
+    // What the settings leave on automatic comes from detect.sh, the GPU from pickGpu().
+    property var detected: ({})
+    property string bestGpu: "gpu0"
+    readonly property string disk: "disk/" + (Plasmoid.configuration.diskId || detected.disk || "all")
+    readonly property string diskTempId: Plasmoid.configuration.diskTempSensor || detected.diskTemp || ""
+    readonly property string gpu: "gpu/" + (Plasmoid.configuration.gpuId || bestGpu)
+    readonly property string net: Plasmoid.configuration.netInterface || detected.net || ""
 
     // Values on the panel line turn red only past these limits.
     readonly property int tempWarn: 80
@@ -38,17 +45,19 @@ PlasmoidItem {
     D { id: load5;      sensorId: "cpu/loadaverages/loadaverage5" }
     D { id: load15;     sensorId: "cpu/loadaverages/loadaverage15" }
 
-    S { id: gpuUsage;   sensorId: "gpu/all/usage" }
-    S { id: gpuTemp;    sensorId: "gpu/gpu0/temperature" }
-    D { id: gpuTempHot; sensorId: "gpu/gpu0/temp2" }
-    D { id: gpuTempMem; sensorId: "gpu/gpu0/temp3" }
-    D { id: gpuPower;   sensorId: "gpu/gpu0/power1" }
-    D { id: gpuCore;    sensorId: "gpu/gpu0/coreFrequency" }
-    D { id: gpuMemClk;  sensorId: "gpu/gpu0/memoryFrequency" }
-    D { id: gpuFan;     sensorId: "gpu/gpu0/fan1" }
-    D { id: vramUsed;   sensorId: "gpu/gpu0/usedVram" }
-    D { id: vramTotal;  sensorId: "gpu/gpu0/totalVram" }
-    D { id: vramPct;    sensorId: "gpu/gpu0/usedPercent" }
+    S { id: gpuUsage;   sensorId: root.gpu + "/usage" }
+    S { id: gpuTemp;    sensorId: root.gpu + "/temperature" }
+    // On AMD cards: the hotspot ("junction") and the memory.
+    D { id: gpuTempHot; sensorId: root.gpu + "/temp2" }
+    D { id: gpuTempMem; sensorId: root.gpu + "/temp3" }
+    D { id: gpuPower;   sensorId: root.gpu + "/power" }
+    D { id: gpuPower1;  sensorId: root.gpu + "/power1" }   // AMD cards may list "power" and never fill it
+    D { id: gpuCore;    sensorId: root.gpu + "/coreFrequency" }
+    D { id: gpuMemClk;  sensorId: root.gpu + "/memoryFrequency" }
+    D { id: gpuFan;     sensorId: root.gpu + "/fan1" }
+    D { id: vramUsed;   sensorId: root.gpu + "/usedVram" }
+    D { id: vramTotal;  sensorId: root.gpu + "/totalVram" }
+    D { id: vramPct;    sensorId: root.gpu + "/usedPercent" }
 
     S { id: ramPct;     sensorId: "memory/physical/usedPercent" }
     D { id: ramUsed;    sensorId: "memory/physical/used" }
@@ -65,21 +74,46 @@ PlasmoidItem {
     D { id: diskFree;   sensorId: root.disk + "/free" }
     D { id: diskRead;   sensorId: root.disk + "/read" }
     D { id: diskWrite;  sensorId: root.disk + "/write" }
-    S { id: diskTemp;   sensorId: Plasmoid.configuration.diskTempSensor }
+    S { id: diskTemp;   sensorId: root.diskTempId }
 
     S { id: netDown;    sensorId: "network/all/download" }
     S { id: netUp;      sensorId: "network/all/upload" }
     D { id: netTotDown; sensorId: "network/all/totalDownload" }
     D { id: netTotUp;   sensorId: "network/all/totalUpload" }
-    D { id: netIp;      sensorId: "network/" + Plasmoid.configuration.netInterface + "/ipv4address" }
+    D { id: netIp;      sensorId: root.net ? "network/" + root.net + "/ipv4address" : "" }
 
     D { id: hostName;   sensorId: "os/system/hostname" }
     D { id: osName;     sensorId: "os/system/prettyName" }
     D { id: upTime;     sensorId: "os/system/uptime" }
 
+    // The GPU with the most memory is the fast one, on a laptop with two.
+    Instantiator {
+        id: gpus
+        model: 4
+        delegate: S {
+            required property int index
+            readonly property string gpuId: "gpu" + index
+            sensorId: "gpu/" + gpuId + "/totalVram"
+            updateRateLimit: 60000
+            onValueChanged: root.pickGpu()
+        }
+    }
+    function pickGpu() {
+        let best = "gpu0", most = 0
+        for (let i = 0; i < gpus.count; ++i) {
+            const g = gpus.objectAt(i)
+            if (g && Number(g.value) > most) {
+                most = Number(g.value)
+                best = g.gpuId
+            }
+        }
+        bestGpu = best
+    }
+
     // ---- history (kept at root so it builds up before the popup opens) --
+    readonly property int historyLength: Math.round(180000 / interval)   // 3 minutes
     component H: Charts.HistoryProxySource {
-        maximumHistory: 90          // 3 minutes at 2 s
+        maximumHistory: root.historyLength
         interval: root.interval
         fillMode: Charts.HistoryProxySource.FillFromStart
     }
@@ -96,11 +130,13 @@ PlasmoidItem {
         interval: root.interval
         repeat: true
         running: true
-        onTriggered: if (ok(cpuTemp)) root.tempHistory = root.tempHistory.concat(cpuTemp.value).slice(-90)
+        onTriggered: if (ok(cpuTemp)) root.tempHistory = root.tempHistory.concat(cpuTemp.value).slice(-root.historyLength)
     }
 
     // ---- formatting ----------------------------------------------------
     function ok(s) { return s.value !== undefined && s.value !== null && s.value !== "" && !(typeof s.value === "number" && isNaN(s.value)) }
+    // Whether this computer has the sensor at all. Known also while it isn't being read.
+    function has(s) { return s.sensorId !== "" && s.name !== "" }
     function pct(s) { return ok(s) ? Math.round(s.value) + "%" : "-" }
     function temp(s) { return ok(s) ? Math.round(s.value) + "°" : "-" }
     function num(s, d) { return ok(s) ? Number(s.value).toFixed(d) : "-" }
@@ -151,6 +187,8 @@ PlasmoidItem {
         }
     }
 
+    function tempValue(s) { return has(s) ? [{ text: temp(s), sample: "99°", warn: over(s, tempWarn) }] : [] }
+
     // ---- panel line ----------------------------------------------------
     compactRepresentation: MouseArea {
         Layout.minimumWidth: line.implicitWidth
@@ -163,34 +201,32 @@ PlasmoidItem {
             spacing: Kirigami.Units.gridUnit
 
             Metric {
-                icon: Qt.resolvedUrl("../icons/cpu.svg")
+                icon: Qt.resolvedUrl("../icons/compactstats-cpu.svg")
                 values: [
-                    { text: pct(cpuUsage), sample: "99%", warn: false },
-                    { text: temp(cpuTemp), sample: "99°", warn: over(cpuTemp, tempWarn) }
-                ]
+                    { text: pct(cpuUsage), sample: "99%", warn: false }
+                ].concat(tempValue(cpuTemp))
             }
             Metric {
-                icon: Qt.resolvedUrl("../icons/gpu.svg")
+                visible: has(gpuUsage) || has(gpuTemp)
+                icon: Qt.resolvedUrl("../icons/compactstats-gpu.svg")
                 values: [
-                    { text: pct(gpuUsage), sample: "99%", warn: false },
-                    { text: temp(gpuTemp), sample: "99°", warn: over(gpuTemp, tempWarn) }
-                ]
+                    { text: pct(gpuUsage), sample: "99%", warn: false }
+                ].concat(tempValue(gpuTemp))
             }
             Metric {
-                icon: Qt.resolvedUrl("../icons/ram.svg")
+                icon: Qt.resolvedUrl("../icons/compactstats-ram.svg")
                 values: [
                     { text: pct(ramPct), sample: "99%", warn: over(ramPct, usageWarn) }
                 ]
             }
             Metric {
-                icon: Qt.resolvedUrl("../icons/ssd.svg")
+                icon: Qt.resolvedUrl("../icons/compactstats-disk.svg")
                 values: [
-                    { text: pct(diskPct), sample: "99%", warn: over(diskPct, usageWarn) },
-                    { text: temp(diskTemp), sample: "99°", warn: over(diskTemp, tempWarn) }
-                ]
+                    { text: pct(diskPct), sample: "99%", warn: over(diskPct, usageWarn) }
+                ].concat(tempValue(diskTemp))
             }
             Metric {
-                icon: Qt.resolvedUrl("../icons/net.svg")
+                icon: Qt.resolvedUrl("../icons/compactstats-net.svg")
                 values: [
                     { text: "↓" + rate(netDown), sample: "↓999K", warn: false },
                     { text: "↑" + rate(netUp), sample: "↑999K", warn: false }
@@ -203,12 +239,26 @@ PlasmoidItem {
     property var topProcs: []   // [{ name, value }], by CPU use
     property var topMem: []     // [{ name, value }], by memory including swap
     property string cpuModel: ""
-    property string gpuModel: ""
+    property string glGpuModel: ""
 
-    // The sensors only report "All" / "GPU 1" as names, so read the models once.
+    // glxinfo has the nicer GPU name, but on a computer with two it may mean the other one.
+    // The sensor's looks like "Navi 23 [Radeon RX 6650 XT / 6700S / 6800S]".
+    S { id: gpuName; sensorId: root.gpu + "/name"; updateRateLimit: 60000 }
+    readonly property bool severalGpus: gpus.count > 1 && has(gpus.objectAt(1))
+    readonly property string gpuModel: {
+        if (glGpuModel && !severalGpus) return glGpuModel
+        const name = ok(gpuName) ? String(gpuName.value) : ""
+        return name.match(/\[(.+)\]/)?.[1] ?? name
+    }
     readonly property string namesCmd: "grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//'; "
         + "glxinfo -B 2>/dev/null | sed -n '/^ *Device:/{s/^ *Device: //; s/ (.*//; p}' | head -n1"
-    Component.onCompleted: exec.connectSource(namesCmd)
+    readonly property string detectCmd: "sh '" + decodeURIComponent(String(Qt.resolvedUrl("../code/detect.sh")).replace("file://", "")).replace(/'/g, "'\\''") + "'"
+    Component.onCompleted: {
+        exec.connectSource(namesCmd)
+        exec.connectSource(detectCmd)
+    }
+    // Again when the window opens: a laptop may have moved from cable to Wi-Fi.
+    onExpandedChanged: if (root.expanded) exec.connectSource(detectCmd)
 
     P5Support.DataSource {
         id: exec
@@ -218,7 +268,14 @@ PlasmoidItem {
             if (source === root.namesCmd) {
                 const lines = (data.stdout || "").split("\n")
                 root.cpuModel = lines[0] || ""
-                root.gpuModel = lines[1] || ""
+                root.glGpuModel = lines[1] || ""
+            } else if (source === root.detectCmd) {
+                const found = {}
+                for (const line of (data.stdout || "").split("\n")) {
+                    const at = line.indexOf("=")
+                    if (at > 0) found[line.slice(0, at)] = line.slice(at + 1)
+                }
+                root.detected = found
             } else if (source === root.topCmd && data["exit code"] === 0) {
                 const cores = Number(coreCount.value) || 1
                 root.topProcs = root.rows(data.stdout, f => (Number(f[0]) / cores).toFixed(1) + "%")
@@ -237,13 +294,13 @@ PlasmoidItem {
     }
 
     // Second sample of top gives current CPU use (the first is since process start).
-    readonly property string topCmd: "top -b -n 2 -d 1 -o %CPU -e m -w 512 | awk '/^ *PID/{n++;next} "
+    readonly property string topCmd: "LC_ALL=C.UTF-8 top -b -n 2 -d 1 -o %CPU -e m -w 512 | awk '/^ *PID/{n++;next} "
         + "n==2 && NF>=12 && $12!=\"top\" && c<50 {cmd=$12; for(i=13;i<=NF;i++) cmd=cmd\" \"$i; "
         + "printf \"%s\\t%s\\n\", $9, cmd; c++}'"
 
-    // RAM plus swap, added up per program name (same sum as ram-usage/snap.sh).
+    // RAM plus swap, added up per program name (private memory only).
     // cat, because awk stops at a process that exits while it is reading.
-    readonly property string memCmd: "cat /proc/[0-9]*/status 2>/dev/null | awk '/^Name:/{n=substr($0,7)} "
+    readonly property string memCmd: "export LC_ALL=C.UTF-8; cat /proc/[0-9]*/status 2>/dev/null | awk '/^Name:/{n=substr($0,7)} "
         + "/^RssAnon:/{m[n]+=$2} /^VmSwap:/{m[n]+=$2} "
         + "END{for(n in m) printf \"%.1f\\t%s\\n\", m[n]/1024, n}' | sort -rn | head -n 50"
 
@@ -329,20 +386,25 @@ PlasmoidItem {
                     }
                 }
                 KV { k: "Usage"; v: full(cpuUsage) + "   (user " + pct(cpuUser) + ", system " + pct(cpuSystem) + ", wait " + pct(cpuWait) + ")" }
-                KV { k: "Temperature"; v: full(cpuTemp) + "   (highest in 3 min " + temp({ value: root.tempPeak }) + ")" }
+                KV { visible: has(cpuTemp); k: "Temperature"; v: full(cpuTemp) + "   (highest in 3 min " + temp({ value: root.tempPeak }) + ")" }
                 KV { k: "Frequency"; v: full(cpuFreq) + "   (max " + full(cpuFreqMax) + ")" }
             }
 
             Section {
+                visible: has(gpuUsage) || has(gpuTemp)
                 title: "GPU"
                 subtitle: root.gpuModel
                 Spark { valueSources: [hGpu] }
                 KV { k: "Usage"; v: full(gpuUsage) }
-                KV { k: "Temperature"; v: full(gpuTemp) + "   (hotspot " + full(gpuTempHot) + ", memory " + full(gpuTempMem) + ")" }
-                KV { k: "Power"; v: full(gpuPower) }
-                KV { k: "Clocks"; v: full(gpuCore) + " core, " + full(gpuMemClk) + " memory" }
-                KV { k: "Fan"; v: full(gpuFan) }
-                KV { k: "VRAM"; v: full(vramUsed) + " / " + full(vramTotal) + "   (" + pct(vramPct) + ")" }
+                KV {
+                    visible: has(gpuTemp)
+                    k: "Temperature"
+                    v: full(gpuTemp) + (/junction/i.test(gpuTempHot.name) ? "   (hotspot " + full(gpuTempHot) + ", memory " + full(gpuTempMem) + ")" : "")
+                }
+                KV { visible: has(gpuPower) || has(gpuPower1); k: "Power"; v: full(ok(gpuPower) ? gpuPower : gpuPower1) }
+                KV { visible: has(gpuCore); k: "Clocks"; v: full(gpuCore) + " core" + (has(gpuMemClk) ? ", " + full(gpuMemClk) + " memory" : "") }
+                KV { visible: has(gpuFan); k: "Fan"; v: full(gpuFan) }
+                KV { visible: has(vramTotal); k: "VRAM"; v: full(vramUsed) + " / " + full(vramTotal) + "   (" + pct(vramPct) + ")" }
             }
 
             Section {
@@ -363,17 +425,17 @@ PlasmoidItem {
 
                 Section {
                     title: "Network"
-                    subtitle: Plasmoid.configuration.netInterface + "  " + str(netIp)
+                    subtitle: root.net ? root.net + "  " + str(netIp) : ""
                     Spark { valueSources: [hDown, hUp]; maximum: 0 }
                     KV { k: "Download"; v: full(netDown) + "   (" + full(netTotDown) + " since boot)" }
                     KV { k: "Upload"; v: full(netUp) + "   (" + full(netTotUp) + " since boot)" }
                 }
 
                 Section {
-                    title: "SSD"
+                    title: "Disk"
                     subtitle: full(diskFree) + " free"
                     KV { k: "Used"; v: full(diskUsed) + " / " + full(diskTotal) + "   (" + pct(diskPct) + ")" }
-                    KV { k: "Temperature"; v: full(diskTemp) }
+                    KV { visible: has(diskTemp); k: "Temperature"; v: full(diskTemp) }
                     KV { k: "Read / write"; v: full(diskRead) + " / " + full(diskWrite) }
                 }
             }
@@ -406,7 +468,9 @@ PlasmoidItem {
             icon.name: "utilities-system-monitor"
             text: "Open System Monitor"
             onClicked: {
-                exec.connectSource("plasma-systemmonitor >/dev/null 2>&1 &")
+                // kstart gives it a systemd scope of its own. A plain child of plasmashell
+                // is killed with it when the panels restart.
+                exec.connectSource("(kstart --application org.kde.plasma-systemmonitor || plasma-systemmonitor) >/dev/null 2>&1 &")
                 root.expanded = false
             }
         }

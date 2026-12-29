@@ -14,7 +14,9 @@ RowLayout {
 
     spacing: Kirigami.Units.smallSpacing
 
-    // The icons are plain masks, tinted with the theme text color.
+    // The icons are plain masks, tinted with the theme text color. Their files have a
+    // prefix: Kirigami prefers a theme icon of the same name, and a full-color "cpu"
+    // turned into a solid square.
     Kirigami.Icon {
         source: metric.icon
         isMask: true
@@ -32,7 +34,7 @@ RowLayout {
         delegate: PlasmaComponents.Label {
             id: valueLabel
             required property int index
-            readonly property var modelData: metric.values[index]
+            readonly property var modelData: metric.values[index] ?? { text: "", sample: "", warn: false }
             text: modelData.text
             color: modelData.warn ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
             horizontalAlignment: Text.AlignRight
