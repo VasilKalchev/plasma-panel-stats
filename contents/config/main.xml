@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+    <group name="General">
+        <entry name="diskId" type="String">
+            <label>Sensor id of the disk to show (disk/&lt;id&gt;/...)</label>
+            <default>3b4f9491-4bab-45f7-ae23-85a00fba3985</default>
+        </entry>
+        <entry name="diskTempSensor" type="String">
+            <label>Sensor id of the disk temperature</label>
+            <default>lmsensors/nvme-pci-0100/temp1</default>
+        </entry>
+        <entry name="netInterface" type="String">
+            <label>Network interface whose IP address the popup shows</label>
+            <default>eno1</default>
+        </entry>
+        <entry name="updateInterval" type="Int">
+            <label>Update interval in milliseconds</label>
+            <default>2000</default>
+        </entry>
+    </group>
+</kcfg>
