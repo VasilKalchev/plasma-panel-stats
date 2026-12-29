@@ -3,8 +3,18 @@ import org.kde.plasma.configuration
 
 ConfigModel {
     ConfigCategory {
-        name: "General"
+        name: "Panel"
+        icon: "configure"
+        source: "ConfigPanel.qml"
+    }
+    ConfigCategory {
+        name: "Window"
+        icon: "window"
+        source: "ConfigWindow.qml"
+    }
+    ConfigCategory {
+        name: "Hardware"
         icon: "utilities-system-monitor"
-        source: "ConfigGeneral.qml"
+        source: "ConfigHardware.qml"
     }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- Choose what the panel shows and in which order. New there: CPU frequency, load average, video memory, GPU power, used memory, free disk space, disk reads and writes.
+- Icons can be hidden, and the limits where values turn red can be changed.
+- Choose the sections of the window and how far back its graphs go.
+
 ## 1.1.0
 
 - Finds the disk, its temperature sensor, the GPU and the network interface by itself.

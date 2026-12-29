@@ -6,6 +6,7 @@ import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
 import org.kde.ksysguard.sensors as Sensors
 import org.kde.quickcharts as Charts
+import "panelItems.js" as PanelItems
 
 PlasmoidItem {
     id: root
@@ -21,8 +22,12 @@ PlasmoidItem {
     readonly property string net: Plasmoid.configuration.netInterface || detected.net || ""
 
     // Values on the panel line turn red only past these limits.
-    readonly property int tempWarn: 80
-    readonly property int usageWarn: 90
+    readonly property int tempWarn: Plasmoid.configuration.tempWarn
+    readonly property int usageWarn: Plasmoid.configuration.usageWarn
+
+    readonly property var panelOrder: PanelItems.order(Plasmoid.configuration.panelOrder)
+    readonly property var panelValues: PanelItems.split(Plasmoid.configuration.panelValues)
+    function shows(id) { return panelValues.includes(id) }
 
     preferredRepresentation: compactRepresentation
     toolTipMainText: "System stats"
@@ -38,10 +43,10 @@ PlasmoidItem {
     D { id: cpuSystem;  sensorId: "cpu/all/system" }
     D { id: cpuWait;    sensorId: "cpu/all/wait" }
     S { id: cpuTemp;    sensorId: "cpu/all/maximumTemperature" }
-    D { id: cpuFreq;    sensorId: "cpu/all/averageFrequency" }
+    S { id: cpuFreq;    sensorId: "cpu/all/averageFrequency"; enabled: root.expanded || root.shows("cpuFreq") }
     D { id: cpuFreqMax; sensorId: "cpu/all/maximumFrequency" }
     S { id: coreCount;  sensorId: "cpu/all/coreCount" }
-    D { id: load1;      sensorId: "cpu/loadaverages/loadaverage1" }
+    S { id: load1;      sensorId: "cpu/loadaverages/loadaverage1"; enabled: root.expanded || root.shows("load") }
     D { id: load5;      sensorId: "cpu/loadaverages/loadaverage5" }
     D { id: load15;     sensorId: "cpu/loadaverages/loadaverage15" }
 
@@ -50,17 +55,17 @@ PlasmoidItem {
     // On AMD cards: the hotspot ("junction") and the memory.
     D { id: gpuTempHot; sensorId: root.gpu + "/temp2" }
     D { id: gpuTempMem; sensorId: root.gpu + "/temp3" }
-    D { id: gpuPower;   sensorId: root.gpu + "/power" }
-    D { id: gpuPower1;  sensorId: root.gpu + "/power1" }   // AMD cards may list "power" and never fill it
+    S { id: gpuPower;   sensorId: root.gpu + "/power"; enabled: root.expanded || root.shows("gpuPower") }
+    S { id: gpuPower1;  sensorId: root.gpu + "/power1"; enabled: root.expanded || root.shows("gpuPower") }   // AMD cards may list "power" and never fill it
     D { id: gpuCore;    sensorId: root.gpu + "/coreFrequency" }
     D { id: gpuMemClk;  sensorId: root.gpu + "/memoryFrequency" }
     D { id: gpuFan;     sensorId: root.gpu + "/fan1" }
-    D { id: vramUsed;   sensorId: root.gpu + "/usedVram" }
+    S { id: vramUsed;   sensorId: root.gpu + "/usedVram"; enabled: root.expanded || root.shows("vram") }
     D { id: vramTotal;  sensorId: root.gpu + "/totalVram" }
     D { id: vramPct;    sensorId: root.gpu + "/usedPercent" }
 
     S { id: ramPct;     sensorId: "memory/physical/usedPercent" }
-    D { id: ramUsed;    sensorId: "memory/physical/used" }
+    S { id: ramUsed;    sensorId: "memory/physical/used"; enabled: root.expanded || root.shows("ramUsed") }
     D { id: ramTotal;   sensorId: "memory/physical/total" }
     D { id: ramApps;    sensorId: "memory/physical/application" }
     D { id: ramCache;   sensorId: "memory/physical/cache" }
@@ -68,13 +73,13 @@ PlasmoidItem {
     D { id: swapUsed;   sensorId: "memory/swap/used" }
     D { id: swapTotal;  sensorId: "memory/swap/total" }
 
-    S { id: diskPct;    sensorId: root.disk + "/usedPercent" }
+    S { id: diskPct;    sensorId: root.disk + "/usedPercent"; enabled: root.expanded || root.shows("diskPct") }
     D { id: diskUsed;   sensorId: root.disk + "/used" }
     D { id: diskTotal;  sensorId: root.disk + "/total" }
-    D { id: diskFree;   sensorId: root.disk + "/free" }
-    D { id: diskRead;   sensorId: root.disk + "/read" }
-    D { id: diskWrite;  sensorId: root.disk + "/write" }
-    S { id: diskTemp;   sensorId: root.diskTempId }
+    S { id: diskFree;   sensorId: root.disk + "/free"; enabled: root.expanded || root.shows("diskFree") }
+    S { id: diskRead;   sensorId: root.disk + "/read"; enabled: root.expanded || root.shows("diskRead") }
+    S { id: diskWrite;  sensorId: root.disk + "/write"; enabled: root.expanded || root.shows("diskWrite") }
+    S { id: diskTemp;   sensorId: root.diskTempId; enabled: root.expanded || root.shows("diskTemp") }
 
     S { id: netDown;    sensorId: "network/all/download" }
     S { id: netUp;      sensorId: "network/all/upload" }
@@ -111,7 +116,7 @@ PlasmoidItem {
     }
 
     // ---- history (kept at root so it builds up before the popup opens) --
-    readonly property int historyLength: Math.round(180000 / interval)   // 3 minutes
+    readonly property int historyLength: Math.round(Plasmoid.configuration.historyMinutes * 60000 / interval)
     component H: Charts.HistoryProxySource {
         maximumHistory: root.historyLength
         interval: root.interval
@@ -123,7 +128,7 @@ PlasmoidItem {
     H { id: hDown; source: Charts.SingleValueSource { value: netDown.value ?? 0 } }
     H { id: hUp;   source: Charts.SingleValueSource { value: netUp.value ?? 0 } }
 
-    // Highest CPU temperature of the last 3 minutes, kept like the chart history.
+    // Highest CPU temperature, kept like the chart history.
     property var tempHistory: []
     readonly property var tempPeak: ok(cpuTemp) ? Math.max(cpuTemp.value, ...tempHistory) : null
     Timer {
@@ -187,7 +192,40 @@ PlasmoidItem {
         }
     }
 
-    function tempValue(s) { return has(s) ? [{ text: temp(s), sample: "99°", warn: over(s, tempWarn) }] : [] }
+    // 7.9G, 76G, 1.7T
+    function size(s) {
+        if (!ok(s)) return "-"
+        const g = s.value / 1073741824
+        const v = g < 1000 ? g : g / 1024
+        return (v < 10 ? v.toFixed(1) : Math.round(v)) + (g < 1000 ? "G" : "T")
+    }
+
+    // One value of the panel line, or null when this computer has no sensor for it.
+    function panelValue(id) {
+        const plain = (text, sample) => ({ text: text, sample: sample, warn: false })
+        const heat = s => has(s) ? { text: temp(s), sample: "99°", warn: over(s, tempWarn) } : null
+        const use = s => ({ text: pct(s), sample: "99%", warn: over(s, usageWarn) })
+        switch (id) {
+        case "cpuUsage": return plain(pct(cpuUsage), "99%")
+        case "cpuTemp": return heat(cpuTemp)
+        case "cpuFreq": return plain(ok(cpuFreq) ? (cpuFreq.value / 1000).toFixed(1) + "GHz" : "-", "9.9GHz")
+        case "load": return plain(num(load1, 2), "9.99")
+        case "gpuUsage": return has(gpuUsage) ? plain(pct(gpuUsage), "99%") : null
+        case "gpuTemp": return heat(gpuTemp)
+        case "vram": return has(vramUsed) ? plain(size(vramUsed), "9.9G") : null
+        case "gpuPower": return has(gpuPower) || has(gpuPower1) ? plain(num(ok(gpuPower) ? gpuPower : gpuPower1, 0) + "W", "199W") : null
+        case "ramPct": return use(ramPct)
+        case "ramUsed": return plain(size(ramUsed), "9.9G")
+        case "diskPct": return use(diskPct)
+        case "diskTemp": return heat(diskTemp)
+        case "diskFree": return plain(size(diskFree) + " free", "999G free")
+        case "diskRead": return plain("R " + rate(diskRead), "R 999K")
+        case "diskWrite": return plain("W " + rate(diskWrite), "W 999K")
+        case "netDown": return plain("↓" + rate(netDown), "↓999K")
+        case "netUp": return plain("↑" + rate(netUp), "↑999K")
+        }
+        return null
+    }
 
     // ---- panel line ----------------------------------------------------
     compactRepresentation: MouseArea {
@@ -200,37 +238,21 @@ PlasmoidItem {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Kirigami.Units.gridUnit
 
-            Metric {
-                icon: Qt.resolvedUrl("../icons/compactstats-cpu.svg")
-                values: [
-                    { text: pct(cpuUsage), sample: "99%", warn: false }
-                ].concat(tempValue(cpuTemp))
+            Repeater {
+                model: root.panelOrder
+                delegate: Metric {
+                    required property string modelData
+                    visible: values.length > 0
+                    icon: Plasmoid.configuration.showIcons ? Qt.resolvedUrl("../icons/compactstats-" + modelData + ".svg") : ""
+                    values: PanelItems.groups[modelData].values.filter(v => root.shows(v[0])).map(v => root.panelValue(v[0])).filter(v => v)
+                }
             }
-            Metric {
-                visible: has(gpuUsage) || has(gpuTemp)
-                icon: Qt.resolvedUrl("../icons/compactstats-gpu.svg")
-                values: [
-                    { text: pct(gpuUsage), sample: "99%", warn: false }
-                ].concat(tempValue(gpuTemp))
-            }
-            Metric {
-                icon: Qt.resolvedUrl("../icons/compactstats-ram.svg")
-                values: [
-                    { text: pct(ramPct), sample: "99%", warn: over(ramPct, usageWarn) }
-                ]
-            }
-            Metric {
-                icon: Qt.resolvedUrl("../icons/compactstats-disk.svg")
-                values: [
-                    { text: pct(diskPct), sample: "99%", warn: over(diskPct, usageWarn) }
-                ].concat(tempValue(diskTemp))
-            }
-            Metric {
-                icon: Qt.resolvedUrl("../icons/compactstats-net.svg")
-                values: [
-                    { text: "↓" + rate(netDown), sample: "↓999K", warn: false },
-                    { text: "↑" + rate(netUp), sample: "↑999K", warn: false }
-                ]
+            // Something to click when nothing is chosen, or nothing chosen exists here.
+            Kirigami.Icon {
+                visible: !root.panelValues.some(id => root.panelValue(id))
+                source: "utilities-system-monitor"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
             }
         }
     }
@@ -308,7 +330,7 @@ PlasmoidItem {
         interval: 3000
         repeat: true
         triggeredOnStart: true
-        running: root.expanded
+        running: root.expanded && Plasmoid.configuration.showProcesses
         onTriggered: {
             exec.connectSource(root.topCmd)
             exec.connectSource(root.memCmd)
@@ -352,6 +374,7 @@ PlasmoidItem {
             Layout.fillHeight: false
 
             Section {
+                visible: Plasmoid.configuration.showCpu
                 title: "CPU"
                 subtitle: root.cpuModel
                 Spark { valueSources: [hCpu] }
@@ -386,12 +409,12 @@ PlasmoidItem {
                     }
                 }
                 KV { k: "Usage"; v: full(cpuUsage) + "   (user " + pct(cpuUser) + ", system " + pct(cpuSystem) + ", wait " + pct(cpuWait) + ")" }
-                KV { visible: has(cpuTemp); k: "Temperature"; v: full(cpuTemp) + "   (highest in 3 min " + temp({ value: root.tempPeak }) + ")" }
+                KV { visible: has(cpuTemp); k: "Temperature"; v: full(cpuTemp) + "   (highest in " + Plasmoid.configuration.historyMinutes + " min " + temp({ value: root.tempPeak }) + ")" }
                 KV { k: "Frequency"; v: full(cpuFreq) + "   (max " + full(cpuFreqMax) + ")" }
             }
 
             Section {
-                visible: has(gpuUsage) || has(gpuTemp)
+                visible: Plasmoid.configuration.showGpu && (has(gpuUsage) || has(gpuTemp))
                 title: "GPU"
                 subtitle: root.gpuModel
                 Spark { valueSources: [hGpu] }
@@ -408,6 +431,7 @@ PlasmoidItem {
             }
 
             Section {
+                visible: Plasmoid.configuration.showMemory
                 title: "Memory"
                 subtitle: full(ramUsed) + " of " + full(ramTotal)
                 Spark { valueSources: [hRam] }
@@ -419,11 +443,13 @@ PlasmoidItem {
             }
 
             ColumnLayout {
+                visible: Plasmoid.configuration.showNetwork || Plasmoid.configuration.showDisk
                 Layout.alignment: Qt.AlignTop
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.largeSpacing * 2
 
                 Section {
+                    visible: Plasmoid.configuration.showNetwork
                     title: "Network"
                     subtitle: root.net ? root.net + "  " + str(netIp) : ""
                     Spark { valueSources: [hDown, hUp]; maximum: 0 }
@@ -432,6 +458,7 @@ PlasmoidItem {
                 }
 
                 Section {
+                    visible: Plasmoid.configuration.showDisk
                     title: "Disk"
                     subtitle: full(diskFree) + " free"
                     KV { k: "Used"; v: full(diskUsed) + " / " + full(diskTotal) + "   (" + pct(diskPct) + ")" }
@@ -441,9 +468,13 @@ PlasmoidItem {
             }
         }
 
-        Kirigami.Separator { Layout.fillWidth: true }
+        // Takes the spare height when the lists don't.
+        Item { visible: !Plasmoid.configuration.showProcesses; Layout.fillHeight: true }
+
+        Kirigami.Separator { visible: Plasmoid.configuration.showProcesses; Layout.fillWidth: true }
 
         RowLayout {
+            visible: Plasmoid.configuration.showProcesses
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: Kirigami.Units.gridUnit * 2

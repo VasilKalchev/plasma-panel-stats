@@ -18,6 +18,7 @@ RowLayout {
     // prefix: Kirigami prefers a theme icon of the same name, and a full-color "cpu"
     // turned into a solid square.
     Kirigami.Icon {
+        visible: metric.icon.toString() !== ""
         source: metric.icon
         isMask: true
         color: Kirigami.Theme.textColor
