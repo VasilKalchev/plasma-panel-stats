@@ -17,3 +17,4 @@ Gotchas:
 - The window opens before all sensors are known, and grows as rows appear. Plasma misses some of that: see the timer in `fullRepresentation`.
 - Test the window on a panel as long as its widgets and on one across the whole screen.
 - Keep machine details (host name, IP address, real program list) out of the screenshots in `docs/`.
+- Screenshots are in dark mode. Only `docs/window.png` is light. `docs/store/` has 640 px copies for the KDE Store description, which doesn't scale pictures.
