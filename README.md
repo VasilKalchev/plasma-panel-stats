@@ -1,4 +1,4 @@
-# Compact Stats
+# Panel Stats
 
 <img alt="The widget on a panel: CPU, GPU, memory, disk and network, each with an icon" src="docs/panel.png" width="500">
 
@@ -31,7 +31,7 @@ line of your panel. Click it to see the details.
 
 You need Plasma 6. The widget is tested on Plasma 6.8 with an AMD CPU and an
 AMD graphics card. Other hardware is untested:
-[tell me](https://github.com/VasilKalchev/plasma-compact-stats/issues) how it
+[tell me](https://github.com/VasilKalchev/plasma-panel-stats/issues) how it
 goes.
 
 A normal Plasma desktop has everything the widget needs. Two packages add to
@@ -45,23 +45,23 @@ it:
 ## Installing
 
 1. Download the `.plasmoid` file from the
-   [latest release](https://github.com/VasilKalchev/plasma-compact-stats/releases/latest).
+   [latest release](https://github.com/VasilKalchev/plasma-panel-stats/releases/latest).
 2. In the folder with the file, run:
 
    ```sh
-   kpackagetool6 -t Plasma/Applet -i compact-stats-*.plasmoid
+   kpackagetool6 -t Plasma/Applet -i panel-stats-*.plasmoid
    ```
 
 3. Right-click your panel and choose **Add or Manage Widgets…**
-4. Search for **Compact Stats** and drag it to the panel.
+4. Search for **Panel Stats** and drag it to the panel.
 
 The values appear on the panel within a few seconds.
 
 To install the current code instead of a release, run:
 
 ```sh
-git clone https://github.com/VasilKalchev/plasma-compact-stats.git
-kpackagetool6 -t Plasma/Applet -i plasma-compact-stats
+git clone https://github.com/VasilKalchev/plasma-panel-stats.git
+kpackagetool6 -t Plasma/Applet -i plasma-panel-stats
 ```
 
 ## Using the details window
@@ -76,7 +76,7 @@ panel. On a longer one it keeps its normal width.
 
 ## Changing the settings
 
-Right-click the widget and choose **Configure Compact Stats…**
+Right-click the widget and choose **Configure Panel Stats…**
 
 <img alt="The Panel page of the settings: a row of checkboxes for each group, with arrows to change the order" src="docs/settings.png" width="700">
 
@@ -116,7 +116,7 @@ memory temperatures of the GPU exist for AMD cards only.
 To see what the widget finds on your computer, run:
 
 ```sh
-sh ~/.local/share/plasma/plasmoids/com.github.vasilkalchev.compactstats/contents/code/detect.sh
+sh ~/.local/share/plasma/plasmoids/com.github.vasilkalchev.panelstats/contents/code/detect.sh
 ```
 
 It prints one line each for the disk, its temperature sensor and the network
@@ -131,7 +131,7 @@ The widget needs a horizontal panel.
 To update, download the new release and run:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -u compact-stats-*.plasmoid
+kpackagetool6 -t Plasma/Applet -u panel-stats-*.plasmoid
 systemctl --user restart plasma-plasmashell
 ```
 
@@ -140,7 +140,7 @@ The second command restarts your panels, so they disappear for a few seconds.
 To remove the widget, run:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -r com.github.vasilkalchev.compactstats
+kpackagetool6 -t Plasma/Applet -r com.github.vasilkalchev.panelstats
 ```
 
 ## Privacy
@@ -151,7 +151,7 @@ network connections and stores only its settings.
 ## Contributing
 
 Report bugs and ideas in the
-[issues](https://github.com/VasilKalchev/plasma-compact-stats/issues).
+[issues](https://github.com/VasilKalchev/plasma-panel-stats/issues).
 [AGENTS.md](AGENTS.md) explains how the code is organized, and
 [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
 

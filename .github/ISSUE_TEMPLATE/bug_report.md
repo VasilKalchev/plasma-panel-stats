@@ -18,5 +18,5 @@ about: Something is wrong or missing
 Does Plasma's System Monitor show it? What does this command print?
 
 ```sh
-sh ~/.local/share/plasma/plasmoids/com.github.vasilkalchev.compactstats/contents/code/detect.sh
+sh ~/.local/share/plasma/plasmoids/com.github.vasilkalchev.panelstats/contents/code/detect.sh
 ```

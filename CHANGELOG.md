@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- New name: Panel Stats, before it was Compact Stats. The id is now `com.github.vasilkalchev.panelstats`, so Plasma sees it as a new widget: remove the old one, then add this one to the panel and set it up again.
+
 ## 1.2.1
 
 - A click on the widget closes its open window. The window could close and open again at once.

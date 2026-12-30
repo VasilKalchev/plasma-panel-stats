@@ -247,7 +247,7 @@ PlasmoidItem {
                 delegate: Metric {
                     required property string modelData
                     visible: values.length > 0
-                    icon: Plasmoid.configuration.showIcons ? Qt.resolvedUrl("../icons/compactstats-" + modelData + ".svg") : ""
+                    icon: Plasmoid.configuration.showIcons ? Qt.resolvedUrl("../icons/panelstats-" + modelData + ".svg") : ""
                     values: PanelItems.groups[modelData].values.filter(v => root.shows(v[0])).map(v => root.panelValue(v[0])).filter(v => v)
                 }
             }

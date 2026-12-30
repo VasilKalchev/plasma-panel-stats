@@ -9,12 +9,12 @@
         "Category": "System Information",
         "Description": "CPU, GPU, RAM, disk and network on one compact panel line, with a details window",
         "Icon": "utilities-system-monitor",
-        "Id": "com.github.vasilkalchev.compactstats",
+        "Id": "com.github.vasilkalchev.panelstats",
         "License": "MIT",
-        "Name": "Compact Stats",
-        "Version": "1.2.1",
-        "Website": "https://github.com/VasilKalchev/plasma-compact-stats",
-        "BugReportUrl": "https://github.com/VasilKalchev/plasma-compact-stats/issues"
+        "Name": "Panel Stats",
+        "Version": "1.2.2",
+        "Website": "https://github.com/VasilKalchev/plasma-panel-stats",
+        "BugReportUrl": "https://github.com/VasilKalchev/plasma-panel-stats/issues"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }
