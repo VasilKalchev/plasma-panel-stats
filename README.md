@@ -44,6 +44,15 @@ it:
 
 ## Installing
 
+From the [KDE Store](https://store.kde.org/p/2385790/):
+
+1. Right-click your panel and choose **Add or Manage Widgets…**
+2. Click **Get New…**, download new Plasma widgets, search for
+   **Panel Stats** and click **Install**.
+3. Drag **Panel Stats** to the panel.
+
+Or from a file:
+
 1. Download the `.plasmoid` file from the
    [latest release](https://github.com/VasilKalchev/plasma-panel-stats/releases/latest).
 2. In the folder with the file, run:
