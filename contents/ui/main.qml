@@ -116,7 +116,8 @@ PlasmoidItem {
     }
 
     // ---- history (kept at root so it builds up before the popup opens) --
-    readonly property int historyLength: Math.round(Plasmoid.configuration.historyMinutes * 60000 / interval)
+    // At least two values: a line needs two points.
+    readonly property int historyLength: Math.max(2, Math.round(Plasmoid.configuration.historyMinutes * 60000 / interval))
     component H: Charts.HistoryProxySource {
         maximumHistory: root.historyLength
         interval: root.interval
@@ -231,7 +232,10 @@ PlasmoidItem {
     compactRepresentation: MouseArea {
         Layout.minimumWidth: line.implicitWidth
         Layout.preferredWidth: line.implicitWidth
-        onClicked: root.expanded = !root.expanded
+        // A press outside the open window closes it, before the click arrives here.
+        property bool wasExpanded: false
+        onPressed: wasExpanded = root.expanded
+        onClicked: root.expanded = !wasExpanded
 
         RowLayout {
             id: line
@@ -272,7 +276,8 @@ PlasmoidItem {
         const name = ok(gpuName) ? String(gpuName.value) : ""
         return name.match(/\[(.+)\]/)?.[1] ?? name
     }
-    readonly property string namesCmd: "grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//'; "
+    // echo, so that the CPU keeps its line where it has no "model name", as on ARM.
+    readonly property string namesCmd: "echo \"$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//')\"; "
         + "glxinfo -B 2>/dev/null | sed -n '/^ *Device:/{s/^ *Device: //; s/ (.*//; p}' | head -n1"
     readonly property string detectCmd: "sh '" + decodeURIComponent(String(Qt.resolvedUrl("../code/detect.sh")).replace("file://", "")).replace(/'/g, "'\\''") + "'"
     Component.onCompleted: {
@@ -316,7 +321,8 @@ PlasmoidItem {
     }
 
     // Second sample of top gives current CPU use (the first is since process start).
-    readonly property string topCmd: "LC_ALL=C.UTF-8 top -b -n 2 -d 1 -o %CPU -e m -w 512 | awk '/^ *PID/{n++;next} "
+    // No home folder: a toprc saved there can change the columns and the units.
+    readonly property string topCmd: "HOME=/nonexistent XDG_CONFIG_HOME=/nonexistent LC_ALL=C.UTF-8 top -b -n 2 -d 1 -o %CPU -e m -w 512 | awk '/^ *PID/{n++;next} "
         + "n==2 && NF>=12 && $12!=\"top\" && c<50 {cmd=$12; for(i=13;i<=NF;i++) cmd=cmd\" \"$i; "
         + "printf \"%s\\t%s\\n\", $9, cmd; c++}'"
 
@@ -338,7 +344,6 @@ PlasmoidItem {
     }
 
     fullRepresentation: ColumnLayout {
-        id: details
         // The window is as wide as the panel: equal minimum and maximum lock the width.
         // The height can be dragged: Plasma keeps the chosen one in popupHeight.
         // length is the visible panel, its window is wider. The popup window adds its frame to this item.
@@ -355,8 +360,8 @@ PlasmoidItem {
         // header: host, OS, uptime, load
         RowLayout {
             Layout.fillWidth: true
-            Kirigami.Heading { text: str(hostName); level: 3 }
-            PlasmaComponents.Label { text: str(osName); opacity: 0.6; Layout.fillWidth: true; elide: Text.ElideRight }
+            Kirigami.Heading { text: str(hostName); textFormat: Text.PlainText; level: 3 }
+            PlasmaComponents.Label { text: str(osName); textFormat: Text.PlainText; opacity: 0.6; Layout.fillWidth: true; elide: Text.ElideRight }
             PlasmaComponents.Label {
                 opacity: 0.8
                 font.features: { "tnum": 1 }

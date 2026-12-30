@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- A click on the widget closes its open window. The window could close and open again at once.
+- The list of programs is right when `top` has saved settings of its own.
+- Without a CPU name, as on ARM, the GPU name is no longer shown in its place.
+- Program names are shown as plain text, also when they contain HTML.
+- The graphs also work with 1 minute of history and an update every 60 seconds.
+- The settings page for the panel has no `qmllint` warnings any more.
+
 ## 1.2.0
 
 - Choose what the panel shows and in which order. New there: CPU frequency, load average, video memory, GPU power, used memory, free disk space, disk reads and writes.

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -42,51 +44,55 @@ KCM.SimpleKCM {
                 // A count: the rows stay when the order changes, and a clicked button keeps the focus.
                 model: page.order.length
                 delegate: RowLayout {
+                    id: arrows
                     required property int index
-                    readonly property string name: PanelItems.groups[page.order[index]].name
+                    readonly property string name: PanelItems.groups[page.order[arrows.index]].name
                     Layout.row: index
                     Layout.column: 0
                     spacing: 0
                     QQC2.ToolButton {
                         icon.name: "arrow-up"
                         display: QQC2.AbstractButton.IconOnly
-                        text: "Move " + parent.name + " up"
-                        enabled: index > 0
-                        onClicked: page.move(index, index - 1)
+                        text: "Move " + arrows.name + " up"
+                        enabled: arrows.index > 0
+                        onClicked: page.move(arrows.index, arrows.index - 1)
                     }
                     QQC2.ToolButton {
                         icon.name: "arrow-down"
                         display: QQC2.AbstractButton.IconOnly
-                        text: "Move " + parent.name + " down"
-                        enabled: index < page.order.length - 1
-                        onClicked: page.move(index, index + 1)
+                        text: "Move " + arrows.name + " down"
+                        enabled: arrows.index < page.order.length - 1
+                        onClicked: page.move(arrows.index, arrows.index + 1)
                     }
                 }
             }
             Repeater {
                 model: page.order.length
                 delegate: QQC2.Label {
+                    id: groupName
                     required property int index
                     Layout.row: index
                     Layout.column: 1
-                    text: PanelItems.groups[page.order[index]].name
+                    text: PanelItems.groups[page.order[groupName.index]].name
                 }
             }
             Repeater {
                 model: page.order.length
                 delegate: Flow {
+                    id: valueBoxes
                     required property int index
                     Layout.row: index
                     Layout.column: 2
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.largeSpacing
                     Repeater {
-                        model: PanelItems.groups[page.order[parent.index]].values
+                        model: PanelItems.groups[page.order[valueBoxes.index]].values
                         delegate: QQC2.CheckBox {
+                            id: valueBox
                             required property var modelData
-                            text: modelData[1]
-                            checked: page.chosen.includes(modelData[0])
-                            onToggled: page.choose(modelData[0], checked)
+                            text: valueBox.modelData[1]
+                            checked: page.chosen.includes(valueBox.modelData[0])
+                            onToggled: page.choose(valueBox.modelData[0], checked)
                         }
                     }
                 }

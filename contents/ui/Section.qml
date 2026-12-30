@@ -23,6 +23,7 @@ ColumnLayout {
         }
         PlasmaComponents.Label {
             text: section.subtitle
+            textFormat: Text.PlainText
             visible: section.subtitle.length > 0
             opacity: 0.6
             elide: Text.ElideRight
