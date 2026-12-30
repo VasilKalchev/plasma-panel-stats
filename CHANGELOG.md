@@ -1,13 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.2.1
 
 - A click on the widget closes its open window. The window could close and open again at once.
 - The list of programs is right when `top` has saved settings of its own.
 - Without a CPU name, as on ARM, the GPU name is no longer shown in its place.
 - Program names are shown as plain text, also when they contain HTML.
 - The graphs also work with 1 minute of history and an update every 60 seconds.
-- The settings page for the panel has no `qmllint` warnings any more.
+- On a panel across the whole screen, the window keeps its normal width. It was as wide as the panel.
+- The window is tall enough the first time it opens. Its button could be cut off.
 
 ## 1.2.0
 

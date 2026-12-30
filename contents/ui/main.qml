@@ -344,18 +344,33 @@ PlasmoidItem {
     }
 
     fullRepresentation: ColumnLayout {
-        // The window is as wide as the panel: equal minimum and maximum lock the width.
+        // The window is as wide as a short panel: equal minimum and maximum lock the width.
+        // A panel across the whole screen would stretch it too far, so there it has its normal width.
         // The height can be dragged: Plasma keeps the chosen one in popupHeight.
         // length is the visible panel, its window is wider. The popup window adds its frame to this item.
         readonly property int panelWidth: root.compactRepresentationItem?.Window.window?.length ?? 0
         readonly property int framePadding: (Window.window?.leftPadding ?? 0) + (Window.window?.rightPadding ?? 0)
-        readonly property int wantedWidth: Math.max(Kirigami.Units.gridUnit * 38, panelWidth - framePadding)
+        readonly property int normalWidth: Kirigami.Units.gridUnit * 38
+        readonly property int wantedWidth: {
+            const asPanel = panelWidth - framePadding
+            return asPanel > normalWidth && asPanel <= normalWidth * 1.5 ? asPanel : normalWidth
+        }
         Layout.minimumWidth: wantedWidth
         Layout.preferredWidth: wantedWidth
         Layout.maximumWidth: wantedWidth
         Layout.minimumHeight: implicitHeight
         Layout.preferredHeight: implicitHeight
         spacing: Kirigami.Units.largeSpacing
+
+        // Rows appear once their sensors are known, just after the first opening. Plasma then
+        // raises the minimum height, but does not always make the open window taller.
+        Timer {
+            readonly property var win: parent.Window.window
+            interval: 200
+            repeat: true
+            running: root.expanded && win !== null && win.height < win.minimumHeight
+            onTriggered: win.height = win.minimumHeight
+        }
 
         // header: host, OS, uptime, load
         RowLayout {

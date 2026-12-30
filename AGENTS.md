@@ -14,4 +14,6 @@ Gotchas:
 - `has(sensor)` tells whether the sensor exists. An existing one can still have no value, as `gpu0/power` on AMD: check with `ok(sensor)`.
 - `HistoryProxySource` index 0 is the newest value. `FillFromStart` with `ZeroAtEnd` keeps it on the right edge.
 - Commands started from the widget are killed when plasmashell restarts, unless `kstart` gives them their own unit.
-- Keep machine details (host name, IP address) out of the screenshots in `docs/`.
+- The window opens before all sensors are known, and grows as rows appear. Plasma misses some of that: see the timer in `fullRepresentation`.
+- Test the window on a panel as long as its widgets and on one across the whole screen.
+- Keep machine details (host name, IP address, real program list) out of the screenshots in `docs/`.
